@@ -1,4 +1,5 @@
 #include "session_impl.hpp"
+#include "history_sampling.hpp"
 #include "session_diagnostic.hpp"
 
 #include <algorithm>
@@ -13,9 +14,9 @@ core::Result<void> GalacticSession::service_admitted_history(std::uint64_t activ
     if (active_tick > galactic_max_ticks)
         return session_detail::fail<void>(diagnostic_codes::invalid_setup, "History active tick exceeds the simulation limit");
     struct Contribution { PlayerId owner{}; HistoryValue space{}, ground{}; bool known{true}; };
-    const bool sampling = active_tick < 3 || active_tick % 30 == 0;
+    const bool sampling = detail::history_sample_due(active_tick);
     std::vector<Contribution> contributions;
-    const auto actors = sampling ? impl.actor_inputs() : std::span<const CensusObject>{};
+    const auto actors = detail::history_actors(sampling, impl);
     const auto planets = sampling ? impl.sorted_planets() : std::vector<Planet>{};
     const auto fleets = sampling ? impl.sorted_fleets() : std::vector<Fleet>{};
     const auto contents = sampling && impl.movement_inputs ? impl.movement_inputs->contents : std::vector<MovementContents>{};

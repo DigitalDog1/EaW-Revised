@@ -1,5 +1,6 @@
 #include "eawr/sim/galactic/history.hpp"
 #include "encoding.hpp"
+#include "history_sampling.hpp"
 #include "eawr/script/numeric/backend.hpp"
 
 #include <algorithm>
@@ -72,7 +73,7 @@ HistoryValue history_half(HistoryValue value) noexcept {
 }
 void service_history(std::vector<HistorySample>& archive, const HistorySample& sample, bool inputs_available) {
     // GREF-24/25: compact even on a nonsampling turn, after the optional append.
-    if (inputs_available && (sample.frame < 3 || sample.frame % 30 == 0)) archive.push_back(sample);
+    if (inputs_available && detail::history_sample_due(sample.frame)) archive.push_back(sample);
     if (archive.size() < 100 || archive.size() % 2 != 0) return;
     for (std::size_t i = 0; i < archive.size() / 2; ++i) {
         const auto left = archive[2 * i], right = archive[2 * i + 1];
